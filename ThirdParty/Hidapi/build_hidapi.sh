@@ -30,7 +30,11 @@ git -C "$WORK/hidapi" fetch --all --quiet
 git -C "$WORK/hidapi" checkout --quiet "$HIDAPI_COMMIT"
 
 if [ "$PLATFORM" = "Linux" ]; then
-	cmake -S "$WORK/hidapi" -B "$WORK/build" -G Ninja \
+	GENERATOR=()
+	if command -v ninja >/dev/null 2>&1; then
+		GENERATOR=(-G Ninja)
+	fi
+	cmake -S "$WORK/hidapi" -B "$WORK/build" "${GENERATOR[@]}" \
 		-DCMAKE_BUILD_TYPE=Release \
 		-DHIDAPI_WITH_HIDRAW=ON \
 		-DHIDAPI_WITH_LIBUSB=OFF \
