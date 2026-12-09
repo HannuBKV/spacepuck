@@ -1,0 +1,22 @@
+# Build artefacts
+Binaries/
+Intermediate/
+*.so
+*.dll
+*.dylib
+
+# Built third-party libraries (produced by ThirdParty/Hidapi/build_hidapi.sh)
+ThirdParty/Hidapi/lib/*
+!ThirdParty/Hidapi/lib/.gitkeep
+
+# Tool binaries
+Tools/hidprobe
+
+# Editor / IDE
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.opensdf
+*.sdf

@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1.0",
+	"FriendlyName": "SpacePuck",
+	"Description": "Drives the focused editor viewport camera from a 3Dconnexion space mouse, reading the HID device directly (no 3DxWare, no libspnav).",
+	"Category": "Input Devices",
+	"CreatedBy": "Hermes",
+	"CreatedByURL": "",
+	"CanContainContent": false,
+	"IsBetaVersion": true,
+	"SupportedTargetPlatforms": [ "Linux" ],
+	"Modules": [
+		{
+			"Name": "SpacePuck",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit"
+		}
+	]
+}
