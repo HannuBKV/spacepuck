@@ -134,6 +134,27 @@ automatically, so replugging needs no editor restart.
 **Not supported:** devices that pack translation and rotation into a *single* report (SpaceMouse
 Pro/Enterprise families), and Windows/macOS. Both are porting work rather than unknown territory.
 
+## Related projects and credits
+
+Standing on other people's work — none of it bundled, all of it worth a look:
+
+- **[FreeSpacenav/spacenavd](https://github.com/FreeSpacenav/spacenavd)** — the free user-space
+  driver for 6-DOF devices on Linux, and the source of the axis-convention knowledge used here: its
+  device table flags the SpaceMouse Compact as `DF_SWAPYZ | DF_INVYZ`. If you want your space mouse
+  to work in Blender, FreeCAD, Godot *and* Unreal, install spacenavd as well and run this plugin
+  alongside it — they use different interfaces (evdev vs hidraw) and coexist fine.
+  Its client library is [libspnav](https://github.com/FreeSpacenav/libspnav).
+- **[libusb/hidapi](https://github.com/libusb/hidapi)** — the HID layer this plugin links statically
+  (`build_hidapi.sh` pins a commit). BSD 3-clause.
+- **[microdee/OpenUnrealSpaceMouse](https://github.com/microdee/OpenUnrealSpaceMouse)** — the other
+  community answer to this problem, and far more featureful: Blueprint/Material graph navigation,
+  object dragging, button bindings, ortho and PiE support. If you are on UE ≤ 5.8, try it first;
+  this plugin exists because its [MCRO](https://github.com/microdee/mcro) dependency does not build
+  against 5.9.
+- **[3Dconnexion drivers](https://3dconnexion.com/drivers/)** — the official software. On Windows and
+  macOS it is the right answer (the `3DxUnreal` plugin on Fab works there); the Linux build is
+  v1.8.0 from 2014, which is the whole reason this repo exists.
+
 ## Probing the device without Unreal
 
 `Tools/hidprobe.cpp` is a small CLI linking the same HIDAPI build; it prints live axis values and
