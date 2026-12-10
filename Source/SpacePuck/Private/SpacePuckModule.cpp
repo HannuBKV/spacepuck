@@ -14,6 +14,8 @@
 #include "EditorViewportClient.h"
 #include "SpacePuckSettings.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Framework/Notifications/NotificationManager.h"
+#include "Widgets/Notifications/SNotificationList.h"
 
 #include <atomic>
 #include "hidapi/hidapi.h"
@@ -218,6 +220,25 @@ public:
 			Settings->TranslationSpeed, Settings->RotationSpeed,
 			Settings->bEnableYaw, Settings->bEnablePitch, Settings->bEnableRoll,
 			Settings->bInvertTranslationX, Settings->bInvertTranslationY, Settings->bInvertTranslationZ);
+
+		// Start at 1x if the ladder has it, otherwise the step closest to 1x.
+		SpeedStepIndex = 0;
+		for (int32 Index = 0; Index < Settings->SpeedSteps.Num(); ++Index)
+		{
+			const float Step = Settings->SpeedSteps[Index];
+			if (FMath::IsNearlyEqual(Step, 1.0f))
+			{
+				SpeedStepIndex = Index;
+				break;
+			}
+			if (FMath::Abs(Step - 1.0f) < FMath::Abs(Settings->SpeedSteps[SpeedStepIndex] - 1.0f))
+			{
+				SpeedStepIndex = Index;
+			}
+		}
+		UE_LOG(LogSpacePuck, Log, TEXT("Speed buttons: %s, %d steps, starting at %gx"),
+			Settings->bEnableSpeedButtons ? TEXT("on") : TEXT("off"),
+			Settings->SpeedSteps.Num(), GetSpeedMultiplier(Settings));
 	}
 
 	virtual void ShutdownModule() override
@@ -252,6 +273,58 @@ private:
 		return &AssetViewport->GetAssetViewportClient();
 	}
 
+	float GetSpeedMultiplier(const USpacePuckSettings* Settings) const
+	{
+		if (!Settings->bEnableSpeedButtons || !Settings->SpeedSteps.IsValidIndex(SpeedStepIndex))
+		{
+			return 1.0f;
+		}
+		return FMath::Clamp(Settings->SpeedSteps[SpeedStepIndex], 0.05f, 50.0f);
+	}
+
+	/**
+	 * Puck side buttons step the speed ladder. Report 3 carries the buttons in the low bits:
+	 * bit 0 = left, bit 1 = right. Edge-triggered, so holding a button steps once.
+	 */
+	void HandleButtons(uint8 Buttons, const USpacePuckSettings* Settings)
+	{
+		const uint8 Pressed = (uint8)(Buttons & ~LastButtons);
+		LastButtons = Buttons;
+
+		if (Pressed == 0 || !Settings->bEnableSpeedButtons || Settings->SpeedSteps.Num() == 0)
+		{
+			return;
+		}
+
+		int32 Delta = 0;
+		if (Pressed & 0x1)
+		{
+			--Delta;	// left button: slower
+		}
+		if (Pressed & 0x2)
+		{
+			++Delta;	// right button: faster
+		}
+		if (Delta == 0)
+		{
+			return;
+		}
+
+		const int32 Count = Settings->SpeedSteps.Num();
+		SpeedStepIndex = ((SpeedStepIndex + Delta) % Count + Count) % Count;
+
+		const float Multiplier = GetSpeedMultiplier(Settings);
+		UE_LOG(LogSpacePuck, Log, TEXT("Speed step %d/%d -> %gx"), SpeedStepIndex + 1, Count, Multiplier);
+
+		FNotificationInfo Info(FText::FromString(FString::Printf(TEXT("SpaceMouse speed: %gx"), Multiplier)));
+		Info.ExpireDuration = 1.5f;
+		Info.bUseSuccessFailIcons = false;
+		if (TSharedPtr<SNotificationItem> Item = FSlateNotificationManager::Get().AddNotification(Info))
+		{
+			Item->SetCompletionState(SNotificationItem::CS_Success);
+		}
+	}
+
 	bool Tick(float DeltaTime)
 	{
 		const USpacePuckSettings* Settings = GetDefault<USpacePuckSettings>();
@@ -266,6 +339,10 @@ private:
 		}
 
 		const FHidPuckReader::FState State = Reader->Snapshot();
+
+		// Side buttons cycle the speed ladder; handled before the "any motion?" test.
+		HandleButtons(State.Buttons, Settings);
+		const float SpeedMultiplier = GetSpeedMultiplier(Settings);
 		const auto Shape = [Settings](int16 Raw, bool bInvert) -> float
 		{
 			float Normalized = FMath::Clamp((float)Raw / 350.0f, -1.0f, 1.0f);
@@ -308,7 +385,7 @@ private:
 		// Translation — puck X = right, puck Y = push away from you, puck Z = up.
 		if (bDoTranslation)
 		{
-			const float Step = Settings->TranslationSpeed * DeltaTime;
+			const float Step = Settings->TranslationSpeed * SpeedMultiplier * DeltaTime;
 			const FVector Offset = (Right * TX + Forward * TY + Up * TZ) * Step;
 			ViewportClient->SetViewLocation(ViewportClient->GetViewLocation() + Offset);
 		}
@@ -316,7 +393,7 @@ private:
 		// Rotation — each axis is opt-in; yaw is the dial twist about the vertical axis.
 		if (bDoRotation)
 		{
-			const float RotationStep = Settings->RotationSpeed * DeltaTime;
+			const float RotationStep = Settings->RotationSpeed * SpeedMultiplier * DeltaTime;
 			FRotator NewRotation = ViewRotation;
 			if (PitchIn != 0.0f)
 			{
@@ -340,6 +417,11 @@ private:
 	TUniquePtr<FHidPuckReader> Reader;
 	FRunnableThread* ReaderThread = nullptr;
 	FTSTicker::FDelegateHandle TickHandle;
+
+	/** Index into USpacePuckSettings::SpeedSteps, stepped by the puck's side buttons. */
+	int32 SpeedStepIndex = 0;
+	/** Previous button bits, for edge detection. */
+	uint8 LastButtons = 0;
 };
 
 IMPLEMENT_MODULE(FSpacePuckModule, SpacePuck)

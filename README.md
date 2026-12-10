@@ -95,6 +95,8 @@ Click into a perspective viewport, then move the cap:
 | push left / right | left / right |
 | twist like a dial | turn left / right (yaw) |
 | tilt forward / back | look down / up (pitch) |
+| left side button | step the speed ladder down (slower) |
+| right side button | step the speed ladder up (faster) |
 
 Everything is configurable in **Edit → Editor Preferences → Plugins → Space Mouse**, applied live on
 the next tick and saved per project:
@@ -109,6 +111,13 @@ the next tick and saved per project:
 | Act When Editor Unfocused | off = only drive the viewport while the editor is the active window |
 | Invert Translation X / Y / Z | direction of each translation axis |
 | Enable / Invert Yaw, Pitch, Roll | rotation axes; roll is off by default |
+| Enable Speed Buttons | let the puck's side buttons cycle the speed ladder |
+| Speed Steps | multiplier ladder the buttons walk through (default `0.25, 0.5, 1, 2, 4`) |
+
+The speed ladder steps in both directions and wraps, so holding `0.25x` and pressing "slower"
+once lands on `4x`. A multiplier applies to both translation and rotation speed, is shown as an
+editor toast on each press, and resets to `1x` when the editor restarts. Holding a button does not
+repeat — presses are edge-triggered.
 
 The defaults (`invertT=(0,1,1)`, yaw and pitch non-inverted, roll off) were calibrated on a SpaceMouse
 Compact against [spacenavd](https://github.com/FreeSpacenav/spacenavd)'s device table, which flags that

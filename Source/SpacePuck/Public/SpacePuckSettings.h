@@ -42,6 +42,17 @@ public:
 	UPROPERTY(EditAnywhere, config, Category = "General")
 	bool bActWhenEditorUnfocused = false;
 
+	/**
+	 * Cycle movement speed with the puck's side buttons (left = slower, right = faster, wraps).
+	 * The multiplier applies to both Translation Speed and Rotation Speed.
+	 */
+	UPROPERTY(EditAnywhere, config, Category = "Speed")
+	bool bEnableSpeedButtons = true;
+
+	/** Speed multipliers the buttons step through, in order. Tunable in the editor as an array. */
+	UPROPERTY(EditAnywhere, config, Category = "Speed", meta = (ClampMin = "0.05", ClampMax = "50.0"))
+	TArray<float> SpeedSteps;
+
 	// -- Axis inversions -----------------------------------------------------
 	// Translation only: the puck's rotation axes are ignored by this plugin.
 	// X = right/left, Y = push away / pull towards you, Z = up/down.
